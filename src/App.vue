@@ -22,7 +22,7 @@
         <RouterLink to="/">{{ $t('nav.home') }}</RouterLink>
         <RouterLink to="/map">{{ $t('nav.explore') }}</RouterLink>
         <RouterLink to="/promos">{{ $t('nav.promos') }}</RouterLink>
-        <RouterLink to="/plans">{{ $t('nav.plans') }}</RouterLink>
+        <RouterLink v-if="isOwner" to="/plans">{{ $t('nav.plans') }}</RouterLink>
         <RouterLink to="/contact">{{ $t('nav.contact') }}</RouterLink>
 
         <div class="nav__actions">
@@ -96,6 +96,9 @@ export default {
   computed: {
     isLoggedIn() {
       return this.session && this.session.id;
+    },
+    isOwner() {
+      return this.session?.role === 'owner';
     },
     userName() {
       return this.session?.name || this.session?.email || 'Usuario';
