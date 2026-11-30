@@ -1,5 +1,5 @@
 import { ReportsRepository } from '@/reports/infrastructure/reports.repository.js';
-import { HuariquesRepository } from '@/discovery/infrastructure/huariques.repository.js';
+import { HuariquesRepository } from '@/discovery/application/huariques.repository.js';
 
 /**
  * Aplica la corrección del reporte al huarique y marca el reporte como "applied".

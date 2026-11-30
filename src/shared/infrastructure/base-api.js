@@ -70,17 +70,18 @@ function extractErrorMessage(rawBody, status) {
 
 export async function api(path, opts = {}) {
     const base = BASE_ENDPOINT();
-    const { params, ...fetchOpts } = opts;
+    const { params, json, ...fetchOpts } = opts;
     const url = `${base}${path}${buildQueryString(params)}`;
     const method = (fetchOpts.method || 'GET').toUpperCase();
-    console.info('[api]', method, url);
+    if (import.meta.env.DEV) console.info('[api]', method, url);
 
     const session = getSession();
     const authHeader = session?.token ? { Authorization: `Bearer ${session.token}` } : {};
 
     const res = await fetch(url, {
         headers: { 'Content-Type': 'application/json', ...authHeader, ...(fetchOpts.headers || {}) },
-        ...fetchOpts
+        ...fetchOpts,
+        ...(json !== undefined ? { body: JSON.stringify(json) } : {})
     });
     if (!res.ok) {
         const body = await res.text();
