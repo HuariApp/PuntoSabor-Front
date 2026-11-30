@@ -24,12 +24,12 @@
             <div class="card__body">
               <div class="field-row">
                 <div>
-                  <label>{{ $t('ownerNew.labels.name') }}</label>
-                  <input v-model.trim="model.name" required :placeholder="$t('ownerNew.labels.name')" />
+                  <label for="on-name">{{ $t('ownerNew.labels.name') }}</label>
+                  <input id="on-name" v-model.trim="model.name" required :placeholder="$t('ownerNew.labels.name')" />
                 </div>
                 <div>
-                  <label>{{ $t('ownerNew.labels.category') }}</label>
-                  <select v-model="model.categoryId" required>
+                  <label for="on-category">{{ $t('ownerNew.labels.category') }}</label>
+                  <select id="on-category" v-model="model.categoryId" required>
                     <option value="" disabled>{{ $t('ownerNew.labels.select') }}</option>
                     <option value="anticuchos">{{ $t('ownerNew.categories.anticuchos') }}</option>
                     <option value="ceviche">{{ $t('ownerNew.categories.ceviche') }}</option>
@@ -41,12 +41,12 @@
 
               <div class="field-row">
                 <div>
-                  <label>{{ $t('ownerNew.labels.avgPrice') }}</label>
-                  <input type="number" min="0" step="0.1" v-model.number="model.avgPrice" :placeholder="$t('ownerNew.labels.avgPrice')" />
+                  <label for="on-price">{{ $t('ownerNew.labels.avgPrice') }}</label>
+                  <input id="on-price" type="number" min="0" step="0.1" v-model.number="model.avgPrice" :placeholder="$t('ownerNew.labels.avgPrice')" />
                 </div>
                 <div>
-                  <label>{{ $t('ownerNew.labels.district') }}</label>
-                  <input v-model.trim="model.district" :placeholder="$t('ownerNew.labels.district')" />
+                  <label for="on-district">{{ $t('ownerNew.labels.district') }}</label>
+                  <input id="on-district" v-model.trim="model.district" :placeholder="$t('ownerNew.labels.district')" />
                 </div>
               </div>
 
@@ -73,23 +73,23 @@
             <div class="card__body">
               <div class="field-row">
                 <div>
-                  <label>{{ $t('ownerNew.labels.street') }}</label>
-                  <input v-model.trim="model.address" required :placeholder="$t('ownerNew.placeholders.street')" />
+                  <label for="on-street">{{ $t('ownerNew.labels.street') }}</label>
+                  <input id="on-street" v-model.trim="model.address" required :placeholder="$t('ownerNew.placeholders.street')" />
                 </div>
                 <div>
-                  <label>{{ $t('ownerNew.labels.city') }}</label>
-                  <input v-model.trim="model.city" :placeholder="$t('ownerNew.placeholders.city')" />
+                  <label for="on-city">{{ $t('ownerNew.labels.city') }}</label>
+                  <input id="on-city" v-model.trim="model.city" :placeholder="$t('ownerNew.placeholders.city')" />
                 </div>
               </div>
 
               <div class="field-row">
                 <div>
-                  <label>{{ $t('ownerNew.labels.reference') }}</label>
-                  <input v-model.trim="model.reference" :placeholder="$t('ownerNew.placeholders.reference')" />
+                  <label for="on-reference">{{ $t('ownerNew.labels.reference') }}</label>
+                  <input id="on-reference" v-model.trim="model.reference" :placeholder="$t('ownerNew.placeholders.reference')" />
                 </div>
                 <div>
-                  <label>{{ $t('ownerNew.labels.phone') }}</label>
-                  <input v-model.trim="model.phone" :placeholder="$t('ownerNew.placeholders.phone')" />
+                  <label for="on-phone">{{ $t('ownerNew.labels.phone') }}</label>
+                  <input id="on-phone" v-model.trim="model.phone" :placeholder="$t('ownerNew.placeholders.phone')" />
                 </div>
               </div>
             </div>
@@ -118,7 +118,7 @@
 
               <div class="field-row align-end">
                 <div>
-                  <label>{{ $t('ownerNew.labels.openAt') }}</label>
+                  <label for="on-openAt">{{ $t('ownerNew.labels.openAt') }}</label>
                   <div class="control-with-ico">
                     <span class="ico" aria-hidden="true">
                       <svg viewBox="0 0 24 24" class="ico-svg sm">
@@ -128,12 +128,12 @@
                               d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
                       </svg>
                     </span>
-                    <input type="time" v-model="model.openAt" />
+                    <input id="on-openAt" type="time" v-model="model.openAt" />
                   </div>
                 </div>
 
                 <div>
-                  <label>{{ $t('ownerNew.labels.closeAt') }}</label>
+                  <label for="on-closeAt">{{ $t('ownerNew.labels.closeAt') }}</label>
                   <div class="control-with-ico">
                     <span class="ico" aria-hidden="true">
                       <svg viewBox="0 0 24 24" class="ico-svg sm">
@@ -143,7 +143,7 @@
                               d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
                       </svg>
                     </span>
-                    <input type="time" v-model="model.closeAt" />
+                    <input id="on-closeAt" type="time" v-model="model.closeAt" />
                   </div>
                 </div>
               </div>
@@ -194,9 +194,9 @@
 
             <div class="card__body">
               <div class="menu-row">
-                <input :placeholder="$t('ownerNew.labels.itemName')" v-model.trim="menuItem.name" />
-                <input type="number" min="0" step="0.1" :placeholder="$t('ownerNew.labels.price')" v-model.number="menuItem.price" />
-                <input :placeholder="$t('ownerNew.labels.section')" v-model.trim="menuItem.section" />
+                <input :aria-label="$t('ownerNew.labels.itemName')" :placeholder="$t('ownerNew.labels.itemName')" v-model.trim="menuItem.name" />
+                <input type="number" min="0" step="0.1" :aria-label="$t('ownerNew.labels.price')" :placeholder="$t('ownerNew.labels.price')" v-model.number="menuItem.price" />
+                <input :aria-label="$t('ownerNew.labels.section')" :placeholder="$t('ownerNew.labels.section')" v-model.trim="menuItem.section" />
                 <button type="button" class="btn-ghost" :disabled="!menuItem.name" @click="addItem">
                   {{ $t('ownerNew.labels.addItem') }}
                 </button>
@@ -212,8 +212,12 @@
           </section>
         </div>
 
+        <p v-if="saveError" class="error" role="alert">{{ saveError }}</p>
+
         <div class="actions">
-          <button class="btn" type="submit" :disabled="!canSave">{{ $t('ownerNew.labels.save') }}</button>
+          <button class="btn" type="submit" :disabled="!canSave || saving">
+            {{ saving ? $t('common.saving') : $t('ownerNew.labels.save') }}
+          </button>
         </div>
       </form>
     </div>
@@ -221,11 +225,13 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { createHuarique } from '@/discovery/application/create-huarique.usecase';
 
 const router = useRouter();
+const saving = ref(false);
+const saveError = ref('');
 
 const model = reactive({
   name:'', categoryId:'', avgPrice:0, district:'',
@@ -249,11 +255,15 @@ function addItem(){
 function removeItem(i){ model.menu.splice(i,1); }
 
 async function onSubmit(){
+  saving.value = true;
+  saveError.value = '';
   try{
     const created = await createHuarique({ ...model });
     router.push({ name:'owner-huarique-edit', params:{ id: created.id }});
   }catch(e){
-    alert((typeof $t === 'function' ? $t('ownerNew.saveError') : 'No se pudo guardar. Inténtalo otra vez.'));
+    saveError.value = e?.message || 'No se pudo guardar. Inténtalo otra vez.';
+  }finally{
+    saving.value = false;
   }
 }
 </script>

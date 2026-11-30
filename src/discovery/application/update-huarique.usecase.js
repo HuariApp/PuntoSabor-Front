@@ -7,6 +7,5 @@ import { DiscoveryRepository } from '../infrastructure/discovery.repository';
  * @returns {Promise<object>} Huarique actualizado.
  */
 export async function updateHuarique(id, payload) {
-    const repo = new DiscoveryRepository();
-    return await repo.updateHuarique(id, payload);
+    return await DiscoveryRepository.updateHuarique(id, payload);
 }

@@ -10,18 +10,27 @@ const id = route.params.id;
 const model = ref({});
 const loading = ref(false);
 
+const loadError = ref('');
+
 onMounted(async () => {
-  const repo = new DiscoveryRepository();
-  model.value = await repo.getHuariqueById(id);
+  try {
+    model.value = await DiscoveryRepository.getHuariqueById(id);
+  } catch (err) {
+    loadError.value = err?.message || 'No se pudo cargar el huarique.';
+  }
 });
+
+const submitError = ref('');
 
 async function onSubmit(payload){
   loading.value = true;
+  submitError.value = '';
   try{
     await updateHuarique(id, payload);
-
     alert('Huarique actualizado');
-  }finally{
+  } catch (err) {
+    submitError.value = err?.message || 'No se pudo guardar el huarique.';
+  } finally{
     loading.value = false;
   }
 }
@@ -30,6 +39,10 @@ async function onSubmit(payload){
 <template>
   <section class="wrap" aria-labelledby="title">
     <h1 id="title" class="section-title">Editar huarique</h1>
+
+    <p v-if="loadError" class="error" role="alert">{{ loadError }}</p>
+    <p v-if="submitError" class="error" role="alert">{{ submitError }}</p>
+
     <HuariqueForm v-if="model && model.id" v-model="model" :submitting="loading" submitText="Guardar cambios" @submit="onSubmit"/>
   </section>
 </template>

@@ -52,27 +52,28 @@ function onSubmit(e) {
       {{ formError }}
     </p>
 
-    <label>Nombre *</label>
-    <input v-model.trim="form.name" required />
+    <label for="hf-name">Nombre *</label>
+    <input id="hf-name" v-model.trim="form.name" required />
 
-    <label>Categoría *</label>
+    <label for="hf-category">Categoría *</label>
     <input
+        id="hf-category"
         v-model.trim="form.categoryId"
         placeholder="ej. anticuchos, ceviche"
         required
     />
 
-    <label>Dirección *</label>
-    <input v-model.trim="form.address" required />
+    <label for="hf-address">Dirección *</label>
+    <input id="hf-address" v-model.trim="form.address" required />
 
-    <label>Teléfono</label>
-    <input v-model.trim="form.phone" />
+    <label for="hf-phone">Teléfono</label>
+    <input id="hf-phone" v-model.trim="form.phone" />
 
-    <label>Imagen (URL)</label>
-    <input v-model.trim="form.imgUrl" />
+    <label for="hf-img">Imagen (URL)</label>
+    <input id="hf-img" v-model.trim="form.imgUrl" />
 
-    <label>Descripción</label>
-    <textarea v-model.trim="form.description" rows="4"></textarea>
+    <label for="hf-description">Descripción</label>
+    <textarea id="hf-description" v-model.trim="form.description" rows="4"></textarea>
 
     <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:14px">
       <button type="submit" class="ps-btn" :disabled="submitting">
@@ -101,6 +102,11 @@ input, textarea{
   border-radius:12px;
   border:1px solid #ddd;
   outline:none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+input:focus-visible, textarea:focus-visible{
+  border-color: var(--orange,#e3891b);
+  box-shadow: 0 0 0 3px rgba(227,137,27,.25);
 }
 .ps-btn{
   padding:10px 16px;
