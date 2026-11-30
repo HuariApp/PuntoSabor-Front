@@ -353,7 +353,10 @@
     }
   },
   "common": {
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "loading": "Loading...",
+    "loadError": "Couldn't load the information. Please try again.",
+    "retry": "Retry"
   },
   "reviews": {
     "title": "Reviews",

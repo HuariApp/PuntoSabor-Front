@@ -6,7 +6,14 @@
       </h2>
     </header>
 
-    <div class="grid cards-3 categories-grid">
+    <p v-if="loading" class="meta" role="status">{{ $t('common.loading') }}</p>
+
+    <p v-else-if="error" class="meta error" role="alert">
+      {{ error }}
+      <button type="button" class="link-btn" @click="load">{{ $t('common.retry') }}</button>
+    </p>
+
+    <div v-else class="grid cards-3 categories-grid">
       <article
           v-for="(c, i) in cats"
           :key="c.id ?? catSlug(c)"
@@ -64,20 +71,31 @@ const FALLBACK =
 
 export default {
   name: 'CategoriesView',
-  data: () => ({ cats: [] }),
-  async created () {
-    const raw = await listCategoriesQuery();
-    this.cats = (raw ?? []).map((c, idx) => {
-      if (typeof c === 'string') {
-        return { id: this.slugify(c) || String(idx), name: c };
-      }
-      return {
-        id: c.id ?? this.slugify(c.name ?? `cat-${idx}`),
-        name: c.name ?? String(c) // fallback
-      };
-    });
+  data: () => ({ cats: [], loading: false, error: '' }),
+  created () {
+    this.load();
   },
   methods: {
+    async load () {
+      this.loading = true;
+      this.error = '';
+      try {
+        const raw = await listCategoriesQuery();
+        this.cats = (raw ?? []).map((c, idx) => {
+          if (typeof c === 'string') {
+            return { id: this.slugify(c) || String(idx), name: c };
+          }
+          return {
+            id: c.id ?? this.slugify(c.name ?? `cat-${idx}`),
+            name: c.name ?? String(c) // fallback
+          };
+        });
+      } catch (err) {
+        this.error = err?.message || this.$t('common.loadError');
+      } finally {
+        this.loading = false;
+      }
+    },
     slugify (s) {
       return String(s)
           .toLowerCase()

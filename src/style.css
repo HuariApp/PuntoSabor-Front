@@ -1819,6 +1819,9 @@ body{
     outline:none; border-color:#BF7E1F; box-shadow:0 0 0 3px rgba(191,126,31,.12); background:#fff;
 }
 .form-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+@media (max-width:640px){
+    .form-row{ grid-template-columns:1fr; }
+}
 .hint{ color:#666; margin-top:6px; font-size:.9rem; }
 
 /* ====== Chips / detalles modal ====== */
@@ -1841,6 +1844,13 @@ body{
 
 /* ====== Mensajes ====== */
 .error{ color:#e74c3c; }
+.link-btn{
+    background:none; border:none; padding:0; margin-left:6px;
+    color:var(--orange,#e3891b); font-weight:700; text-decoration:underline;
+    cursor:pointer; font-size:inherit;
+}
+.link-btn:hover{ color:#cf7a18; }
+.link-btn:focus-visible{ outline:2px solid var(--orange,#e3891b); outline-offset:2px; border-radius:4px; }
 .section-title{ color:#5a3a26; }
 
 /* ==== Promotions Management ==== */

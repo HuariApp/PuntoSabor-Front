@@ -54,16 +54,18 @@ export function useAsyncState() {
 }
 
 
+const notifications = ref([]);
+
 /**
  * Composable de notificaciones tipo "toast" en memoria.
- * Cada notificación se auto-elimina tras `duration` ms (si es mayor a 0).
+ * Comparte una única lista reactiva entre todos los que lo invocan, para
+ * que el handler global de errores y el componente que las muestra (toast)
+ * trabajen sobre el mismo estado.
  *
  * @returns {object} Lista reactiva de notificaciones y helpers para crearlas
  *   por tipo (`success`, `error`, `warning`, `info`) o limpiarlas.
  */
 export function useNotifications() {
-    const notifications = ref([]);
-
     /**
      * Agrega una notificación y programa su eliminación automática.
      * @param {string} message Texto a mostrar.

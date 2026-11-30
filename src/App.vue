@@ -66,16 +66,32 @@
       <small>© {{ currentYear }} HuariApp</small>
     </div>
   </footer>
+
+  <div class="toast-stack" aria-live="polite">
+    <Alert
+        v-for="n in notifications"
+        :key="n.id"
+        :type="n.type"
+        :message="n.message"
+        @close="removeNotification(n.id)"
+    />
+  </div>
 </template>
 
 <script>
 import { getSession, clearSession } from '@/auth/application/get-session.query.js';
 import smallLogo from '@/assets/slogoPuntoSabor.png';
 import LanguageSwitcher from '@/shared/presentations/components/language-switcher.vue';
+import Alert from '@/shared/presentations/components/ui/Alert.vue';
+import { useNotifications } from '@/shared/utils/useComposables.js';
 
 export default {
   name: 'App',
-  components: { LanguageSwitcher },
+  components: { LanguageSwitcher, Alert },
+  setup() {
+    const { notifications, removeNotification } = useNotifications();
+    return { notifications, removeNotification };
+  },
   data: () => ({ smallLogo, session: null, loading: true, menuOpen: false, userMenuOpen: false, currentYear: new Date().getFullYear() }),
   computed: {
     isLoggedIn() {
@@ -144,6 +160,14 @@ export default {
 </script>
 
 <style scoped>
+.toast-stack {
+  position: fixed;
+  top: 84px;
+  right: 16px;
+  z-index: 2000;
+  width: min(360px, calc(100vw - 32px));
+}
+
 .brand {
   display: flex;
   align-items: center;

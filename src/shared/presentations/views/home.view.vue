@@ -34,10 +34,17 @@
   </section>
 
   <!-- Sección de categorías -->
-  <section class="wrap" v-if="cats.length">
+  <section class="wrap" v-if="catsLoading || catsError || cats.length">
     <h2 class="section-title">{{ $t('home.catsTitle') }}</h2>
 
-    <div class="grid cards-4">
+    <p v-if="catsLoading" class="meta" role="status">{{ $t('common.loading') }}</p>
+
+    <p v-else-if="catsError" class="meta error" role="alert">
+      {{ catsError }}
+      <button type="button" class="link-btn" @click="loadCategories">{{ $t('common.retry') }}</button>
+    </p>
+
+    <div v-else class="grid cards-4">
       <article v-for="c in cats" :key="c.id ?? c.name" class="card card--category">
         <div class="card__media media">
           <img :src="categoryImg(c.name)" :alt="c.name" loading="lazy" @error="onImgError" />
@@ -87,16 +94,29 @@ export default {
   data: () => ({
     q: '',
     cats: [],
+    catsLoading: false,
+    catsError: '',
     smallLogo
   }),
-  async created() {
-    const raw = await listCategoriesQuery();
-    // Normalizamos a objetos { id, name }
-    this.cats = (raw ?? []).map((c, i) => (
-        typeof c === 'string' ? { id: i + 1, name: c } : c
-    )).slice(0, 4);
+  created() {
+    this.loadCategories();
   },
   methods: {
+    async loadCategories() {
+      this.catsLoading = true;
+      this.catsError = '';
+      try {
+        const raw = await listCategoriesQuery();
+        // Normalizamos a objetos { id, name }
+        this.cats = (raw ?? []).map((c, i) => (
+            typeof c === 'string' ? { id: i + 1, name: c } : c
+        )).slice(0, 4);
+      } catch (err) {
+        this.catsError = err?.message || this.$t('common.loadError');
+      } finally {
+        this.catsLoading = false;
+      }
+    },
     goSearch() {
       this.$router.push({ path: '/results', query: { q: this.q } });
     },

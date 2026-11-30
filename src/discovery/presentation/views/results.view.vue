@@ -5,7 +5,16 @@
       <small style="font-size:14px">{{ results.length }} hallazgos</small>
     </h2>
 
-    <div class="grid cards-4">
+    <p v-if="loading" class="meta" role="status">Buscando…</p>
+
+    <p v-else-if="error" class="meta error" role="alert">
+      {{ error }}
+      <button type="button" class="link-btn" @click="fetch">Reintentar</button>
+    </p>
+
+    <p v-else-if="!results.length" class="meta">No encontramos resultados para tu búsqueda.</p>
+
+    <div v-else class="grid cards-4">
       <HuariqueCard
           v-for="h in results"
           :key="h.id"
@@ -72,9 +81,11 @@ export default {
   components: { HuariqueCard },
   data: () => ({
     results: [],
-    promosMap: {}
+    promosMap: {},
+    loading: false,
+    error: ''
   }),
-  async created() {
+  created() {
     this.fetch();
   },
   watch: {
@@ -82,7 +93,17 @@ export default {
   },
   methods: {
     async fetch() {
-      this.results = await searchHuariquesQuery(this.$route.query.q || '');
+      this.loading = true;
+      this.error = '';
+      try {
+        this.results = await searchHuariquesQuery(this.$route.query.q || '');
+      } catch (err) {
+        this.results = [];
+        this.error = err?.message || 'No se pudo completar la búsqueda. Intenta de nuevo.';
+        this.loading = false;
+        return;
+      }
+      this.loading = false;
 
       // Cargar promociones destacadas activas y mapear por huariqueId
       try {

@@ -54,6 +54,8 @@
           type="submit"
       />
     </div>
+
+    <p v-if="error" class="rf__error" role="alert">{{ error }}</p>
   </form>
 </template>
 
@@ -75,6 +77,7 @@ const rating = ref(0);
 const hover  = ref(0);
 const comment = ref('');
 const loading = ref(false);
+const error = ref('');
 
 const MIN = 5;
 const idTextarea = `rf-${Math.random().toString(36).slice(2, 8)}`;
@@ -88,6 +91,7 @@ function onInput() {
 async function onSubmit() {
   if (!canSubmit.value || loading.value) return;
   loading.value = true;
+  error.value = '';
   try {
     const res = await ReviewsRepository.create({
       huariqueId: props.huariqueId,
@@ -100,6 +104,8 @@ async function onSubmit() {
     comment.value = '';
     rating.value = 0;
     hover.value = 0;
+  } catch (err) {
+    error.value = err?.message || 'No se pudo publicar la reseña. Intenta de nuevo.';
   } finally {
     loading.value = false;
   }
@@ -158,6 +164,11 @@ async function onSubmit() {
 .rf__star:hover {
   transform: scale(1.15);
   color: #ffba48;
+}
+.rf__star:focus-visible {
+  outline: 2px solid #e7a33e;
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 .rf__score {
   margin-left: 0.6rem;
@@ -221,5 +232,11 @@ async function onSubmit() {
 .ps-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.rf__error {
+  color: #b3261e;
+  margin: 0;
+  font-size: 0.9rem;
 }
 </style>

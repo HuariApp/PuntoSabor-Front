@@ -365,7 +365,10 @@
   },
   "common": {
     "saving": "Guardando...",
-    "sending": "Enviando..."
+    "sending": "Enviando...",
+    "loading": "Cargando...",
+    "loadError": "No se pudo cargar la información. Intenta de nuevo.",
+    "retry": "Reintentar"
   },
   "reviews": {
     "title": "Reseñas",
