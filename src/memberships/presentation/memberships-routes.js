@@ -10,7 +10,7 @@ export default [
         path: '/memberships/payment/:planId?',
         name: 'payment',
         component: () => import('./views/payment.view.vue'),
-        meta: { title: 'Procesar Pago', requiresAuth: true },
+        meta: { title: 'Procesar Pago', requiresAuth: true, requiresOwner: true },
         props: route => ({
 
             planId: route.params.planId || route.query.planId || null
