@@ -63,7 +63,7 @@
       <RouterLink class="brand" to="/" style="color:#fff">
         <img class="brand__mark brand__mark--footer" :src="smallLogo" alt="PointFlavor" />
       </RouterLink>
-      <small>© 2025 FijasDev</small>
+      <small>© {{ currentYear }} HuariApp</small>
     </div>
   </footer>
 </template>
@@ -76,7 +76,7 @@ import LanguageSwitcher from '@/shared/presentations/components/language-switche
 export default {
   name: 'App',
   components: { LanguageSwitcher },
-  data: () => ({ smallLogo, session: null, loading: true, menuOpen: false, userMenuOpen: false }),
+  data: () => ({ smallLogo, session: null, loading: true, menuOpen: false, userMenuOpen: false, currentYear: new Date().getFullYear() }),
   computed: {
     isLoggedIn() {
       return this.session && this.session.id;
