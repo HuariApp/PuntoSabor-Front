@@ -1,18 +1,105 @@
 <template>
   <section class="wrap">
     <h2 class="section-title">
-      Resultados
-      <small style="font-size:14px">{{ results.length }} hallazgos</small>
+      {{ tr('results.title', 'Resultados') }}
+      <small style="font-size:14px">{{ tr('results.count', `${filteredResults.length} hallazgos`, { count: filteredResults.length }) }}</small>
     </h2>
 
-    <div class="grid cards-4">
+    <div v-if="results.length" class="filters" role="group" :aria-label="tr('results.filters.title', 'Filtros de búsqueda')">
+      <div class="filters__group">
+        <span class="filters__label">{{ tr('results.filters.category', 'Categoría') }}</span>
+        <button
+            v-for="c in categories"
+            :key="c"
+            type="button"
+            class="filter-chip"
+            :class="{ 'filter-chip--active': selectedCategory === c }"
+            :aria-pressed="selectedCategory === c"
+            data-testid="filter-category"
+            @click="toggleCategory(c)"
+        >{{ c }}</button>
+      </div>
+
+      <div class="filters__group">
+        <span class="filters__label">{{ tr('results.filters.price', 'Precio') }}</span>
+        <button
+            v-for="p in priceRanges"
+            :key="p.id"
+            type="button"
+            class="filter-chip"
+            :class="{ 'filter-chip--active': selectedPrice === p.id }"
+            :aria-pressed="selectedPrice === p.id"
+            data-testid="filter-price"
+            @click="togglePrice(p.id)"
+        >{{ p.label }}</button>
+      </div>
+
+      <button
+          v-if="hasActiveFilters"
+          type="button"
+          class="filters__clear"
+          data-testid="filter-clear"
+          @click="clearFilters"
+      >{{ tr('results.filters.clear', 'Limpiar filtros') }}</button>
+    </div>
+
+    <label v-if="filteredResults.length" class="field">
+      <span>{{ tr('results.sort.label', 'Ordenar resultados') }}</span>
+      <select id="results-sort" v-model="sortOrder">
+        <option value="rating-desc">{{ tr('results.sort.rating', 'Más valorados') }}</option>
+        <option value="price-asc">{{ tr('results.sort.priceAsc', 'Menor precio') }}</option>
+        <option value="price-desc">{{ tr('results.sort.priceDesc', 'Mayor precio') }}</option>
+      </select>
+    </label>
+
+    <div v-if="sortedResults.length" class="grid cards-4">
       <HuariqueCard
-          v-for="h in results"
+          v-for="h in sortedResults"
           :key="h.id"
           :item="h"
           :img="itemImg(h)"
           :promo="promosMap[h.id] || null"
       />
+    </div>
+
+    <div v-if="loadError" class="empty-state" role="alert" data-testid="results-error">
+      <h3>{{ tr('results.errorTitle', 'No se pudieron cargar los huariques') }}</h3>
+      <p>{{ loadError }}</p>
+    </div>
+
+    <div
+        v-else-if="!loading && hasLoaded && !sortedResults.length && hasActiveFilters"
+        class="empty-state"
+        role="status"
+        aria-live="polite"
+        data-testid="filters-empty"
+    >
+      <h3>{{ tr('results.filters.emptyTitle', 'No hay resultados para esa combinación') }}</h3>
+      <p>{{ tr('results.filters.emptyMessage', 'Prueba ampliando los filtros: quita la categoría o elige otro rango de precio.') }}</p>
+      <div class="empty-state__actions">
+        <button type="button" class="ps-btn ps-btn--primary" @click="clearFilters">
+          {{ tr('results.filters.clear', 'Limpiar filtros') }}
+        </button>
+      </div>
+    </div>
+
+    <div
+        v-else-if="!loading && hasLoaded && !sortedResults.length"
+        class="empty-state"
+        role="status"
+        aria-live="polite"
+        aria-labelledby="search-empty-title"
+    >
+      <h3 id="search-empty-title">{{ tr('results.emptyTitle', 'No encontramos resultados') }}</h3>
+      <p>{{ tr('results.emptyMessage', 'Prueba con otro término o explora por categorías.') }}</p>
+      <div class="empty-state__actions">
+        <RouterLink class="ps-btn ps-btn--primary" to="/categories">
+          {{ tr('results.categoriesLink', 'Ver categorías') }}
+        </RouterLink>
+        <RouterLink class="ps-btn ps-btn--ghost" to="/map">
+          {{ tr('results.mapLink', 'Ver mapa') }}
+        </RouterLink>
+      </div>
     </div>
   </section>
 </template>
@@ -72,8 +159,61 @@ export default {
   components: { HuariqueCard },
   data: () => ({
     results: [],
-    promosMap: {}
+    promosMap: {},
+    loading: true,
+    hasLoaded: false,
+    loadError: '',
+    sortOrder: 'rating-desc',
+    selectedCategory: '',
+    selectedPrice: ''
   }),
+  computed: {
+    priceRanges() {
+      return [
+        { id: 'low', label: this.tr('results.filters.priceLow', 'Hasta S/ 20'), test: p => p <= 20 },
+        { id: 'mid', label: this.tr('results.filters.priceMid', 'S/ 21 – S/ 30'), test: p => p > 20 && p <= 30 },
+        { id: 'high', label: this.tr('results.filters.priceHigh', 'Más de S/ 30'), test: p => p > 30 }
+      ];
+    },
+    categories() {
+      return [...new Set(this.results.map(r => r.category).filter(Boolean))].sort();
+    },
+    hasActiveFilters() {
+      return Boolean(this.selectedCategory || this.selectedPrice);
+    },
+    filteredResults() {
+      const range = this.priceRanges.find(p => p.id === this.selectedPrice);
+      return this.results.filter(item => {
+        if (this.selectedCategory && item.category !== this.selectedCategory) return false;
+        if (range) {
+          const price = Number(item.price);
+          if (!Number.isFinite(price) || !range.test(price)) return false;
+        }
+        return true;
+      });
+    },
+    sortedResults() {
+      const getNumericValue = value => {
+        const numericValue = Number(value);
+        return Number.isFinite(numericValue) ? numericValue : 0;
+      };
+
+      return this.filteredResults
+          .map((item, index) => ({ item, index }))
+          .sort((a, b) => {
+            const aValue = this.sortOrder === 'rating-desc'
+                ? getNumericValue(a.item.rating)
+                : getNumericValue(a.item.price);
+            const bValue = this.sortOrder === 'rating-desc'
+                ? getNumericValue(b.item.rating)
+                : getNumericValue(b.item.price);
+            const direction = this.sortOrder === 'price-asc' ? 1 : -1;
+
+            return (aValue - bValue) * direction || a.index - b.index;
+          })
+          .map(({ item }) => item);
+    }
+  },
   async created() {
     this.fetch();
   },
@@ -82,29 +222,57 @@ export default {
   },
   methods: {
     async fetch() {
-      this.results = await searchHuariquesQuery(this.$route.query.q || '');
-
-      // Cargar promociones destacadas activas y mapear por huariqueId
+      this.loading = true;
+      this.hasLoaded = false;
+      this.results = [];
+      this.selectedCategory = '';
+      this.selectedPrice = '';
+      this.promosMap = {};
       try {
-        const pf = await listFeaturedPromotionsQuery();
-        const map = {};
-        (pf.promotions || []).forEach(p => {
-          if (p && p.huariqueId) {
-            const existing = map[p.huariqueId];
-            // Nos quedamos con la promo que vence antes
-            if (!existing || p.daysRemaining < existing.daysRemaining) {
-              map[p.huariqueId] = p;
+        this.results = await searchHuariquesQuery(this.$route.query.q || '');
+        this.hasLoaded = true;
+
+        // Cargar promociones destacadas activas y mapear por huariqueId
+        try {
+          const pf = await listFeaturedPromotionsQuery();
+          const map = {};
+          (pf.promotions || []).forEach(p => {
+            if (p && p.huariqueId) {
+              const existing = map[p.huariqueId];
+              // Nos quedamos con la promo que vence antes
+              if (!existing || p.daysRemaining < existing.daysRemaining) {
+                map[p.huariqueId] = p;
+              }
             }
-          }
-        });
-        this.promosMap = map;
+          });
+          this.promosMap = map;
+        } catch (err) {
+          console.warn(
+              'No se pudieron cargar promociones destacadas:',
+              err.message || err
+          );
+          this.promosMap = {};
+        }
       } catch (err) {
-        console.warn(
-            'No se pudieron cargar promociones destacadas:',
-            err.message || err
-        );
-        this.promosMap = {};
+        console.error('No se pudieron cargar los huariques:', err);
+        this.loadError = (err && err.message) || String(err);
+      } finally {
+        this.loading = false;
       }
+    },
+    // Traducción con texto por defecto si la clave aún no existe en es.json / en.json
+    tr(key, fallback, params) {
+      return this.$te(key) ? this.$t(key, params || {}) : fallback;
+    },
+    toggleCategory(c) {
+      this.selectedCategory = this.selectedCategory === c ? '' : c;
+    },
+    togglePrice(id) {
+      this.selectedPrice = this.selectedPrice === id ? '' : id;
+    },
+    clearFilters() {
+      this.selectedCategory = '';
+      this.selectedPrice = '';
     },
     slugify(s) {
       return String(s)
@@ -240,3 +408,61 @@ export default {
   }
 };
 </script>
+
+<style scoped>
+.empty-state {
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.filters__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filters__label {
+  font-weight: 600;
+}
+
+.filter-chip {
+  border: 1px solid #c8641e;
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.filter-chip--active {
+  background: #c8641e;
+  color: #fff;
+}
+
+.filters__clear {
+  border: none;
+  background: transparent;
+  color: #c8641e;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.empty-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+</style>
