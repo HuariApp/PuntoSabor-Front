@@ -465,4 +465,37 @@ export default {
   gap: 0.75rem;
   margin-top: 1.25rem;
 }
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  font-weight: 600;
+}
+
+.field select {
+  border: 1px solid #c8641e;
+  background: #fff;
+  color: #5B3010;
+  border-radius: 999px;
+  padding: 0.4rem 2rem 0.4rem 1rem;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c8641e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 14px;
+}
+
+.field select:hover {
+  background-color: #fff6ee;
+}
+
+.field select:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(200, 100, 30, 0.25);
+}
 </style>
