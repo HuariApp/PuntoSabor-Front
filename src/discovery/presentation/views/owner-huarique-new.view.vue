@@ -390,8 +390,13 @@ function buildPayload() {
   const session = getSession();
   const ownerId = Number(session?.id);
 
+  // El backend valida el NOMBRE `category` (no el id): sin él responde
+  // 400 "The Category field is required.", aunque el categoryId sea válido.
+  const category = categories.value.find(c => Number(c.id) === Number(model.categoryId));
+
   return {
     name: model.name,
+    category: category?.name || '',
     categoryId: Number(model.categoryId),
     price: Number(model.avgPrice) || 0,
     district: model.district,
@@ -415,8 +420,9 @@ async function onSubmit(){
     saving.value = false;
     return;
   }
-  if (!categories.value.length) {
-    saveError.value = 'No se pudo cargar el catálogo de categorías. Reintentando…';
+  const pickedCategory = categories.value.find(c => Number(c.id) === Number(model.categoryId));
+  if (!pickedCategory) {
+    saveError.value = 'La categoría seleccionada ya no existe en el catálogo. Elige otra.';
     saving.value = false;
     return;
   }

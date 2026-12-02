@@ -51,7 +51,13 @@ function onSubmit(e) {
   }
 
   formError.value = '';
-  emit('submit', { ...form, categoryId: Number(form.categoryId) });
+  // El backend valida el nombre `category`, no solo el id.
+  const picked = categories.value.find(c => Number(c.id) === Number(form.categoryId));
+  emit('submit', {
+    ...form,
+    category: picked?.name || '',
+    categoryId: Number(form.categoryId)
+  });
 }
 </script>
 
