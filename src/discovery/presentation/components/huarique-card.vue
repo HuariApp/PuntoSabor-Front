@@ -43,6 +43,17 @@
         </span>
       </div>
 
+      <!-- TBS-03: fecha de última actualización de la información del huarique -->
+      <p
+          v-if="updatedAtLabel"
+          class="meta meta--updated"
+          :class="{ 'meta--stale': isStale }"
+          data-testid="updated-at"
+      >
+        <span v-if="!isStale">Actualizado el {{ updatedAtLabel }}</span>
+        <span v-else>⚠ Información sin confirmar desde hace más de 90 días ({{ updatedAtLabel }})</span>
+      </p>
+
       <div class="ps-actions">
         <!-- Favorito -->
         <button
@@ -105,6 +116,29 @@ export default {
       const id =
           it.id ?? it.huariqueId ?? it.HuariqueId ?? it.Id ?? it._id ?? null;
       return Number(id);
+    },
+    // TBS-03: la API expone updatedAt (ver discovery.repository.js); también
+    // se contemplan variantes en PascalCase por si el backend serializa así.
+    rawUpdatedAt() {
+      const it = this.item || {};
+      return it.updatedAt ?? it.UpdatedAt ?? null;
+    },
+    updatedAtDate() {
+      if (!this.rawUpdatedAt) return null;
+      const d = new Date(this.rawUpdatedAt);
+      return Number.isNaN(d.getTime()) ? null : d;
+    },
+    updatedAtLabel() {
+      const d = this.updatedAtDate;
+      if (!d) return '';
+      return d.toLocaleDateString('es-PE', { year: 'numeric', month: 'long', day: 'numeric' });
+    },
+    // Escenario 2 de TBS-03: advertencia visual si pasaron más de 90 días
+    isStale() {
+      const d = this.updatedAtDate;
+      if (!d) return false;
+      const diffDays = (Date.now() - d.getTime()) / (1000 * 60 * 60 * 24);
+      return diffDays > 90;
     }
   },
   async mounted() {
@@ -168,6 +202,17 @@ export default {
   margin-top: .25rem;
   font-size: .92rem;
   color: #4b3b2d;
+}
+
+/* TBS-03: fecha de actualización del huarique */
+.meta--updated {
+  margin: .25rem 0 0;
+  font-size: .82rem;
+  color: #6b7280;
+}
+.meta--updated.meta--stale {
+  color: #b45309;
+  font-weight: 600;
 }
 .meta__stars {
   color: var(--ps-gold);
