@@ -5,11 +5,33 @@
       <p class="section-sub">{{ $t('ownerNew.subtitle') }}</p>
     </header>
 
+    <!-- TBS-05: aviso de registro en progreso guardado localmente -->
+    <div v-if="hasDraftBanner" class="draft-banner" role="status" data-testid="draft-banner">
+      <p>Tienes un registro de huarique sin terminar. ¿Deseas continuarlo desde donde lo dejaste?</p>
+      <div class="draft-banner__actions">
+        <button type="button" class="btn-ghost" @click="resumeDraft">Continuar registro</button>
+        <button type="button" class="btn-ghost" @click="discardDraft">Empezar de nuevo</button>
+      </div>
+    </div>
+
+    <!-- TBS-04: indicador de pasos -->
+    <nav class="steps" aria-label="Pasos del registro" data-testid="steps-indicator">
+      <span
+          v-for="n in 3"
+          :key="n"
+          class="steps__item"
+          :class="{ 'steps__item--active': step === n, 'steps__item--done': step > n }"
+      >
+        {{ n }}. {{ stepTitle(n) }}
+      </span>
+    </nav>
+
+    <p v-if="stepError" class="form-error" role="alert" data-testid="step-error">{{ stepError }}</p>
 
     <div class="sheet">
       <form class="form-grid" @submit.prevent="onSubmit">
 
-        <div class="col">
+        <div class="col" v-show="step === 1">
           <section class="card">
             <div class="card__head">
               <span class="badge-ico" aria-hidden="true">
@@ -97,7 +119,7 @@
         </div>
 
         <div class="col">
-          <section class="card">
+          <section class="card" v-show="step === 2">
             <div class="card__head">
               <span class="badge-ico" aria-hidden="true">
                 <svg viewBox="0 0 24 24" class="ico-svg">
@@ -150,7 +172,7 @@
             </div>
           </section>
 
-          <section class="card">
+          <section class="card" v-show="step === 2">
             <div class="card__head">
               <span class="badge-ico" aria-hidden="true">
                 <svg viewBox="0 0 24 24" class="ico-svg">
@@ -181,7 +203,7 @@
             </div>
           </section>
 
-          <section class="card">
+          <section class="card" v-show="step === 3">
             <div class="card__head">
               <span class="badge-ico" aria-hidden="true">
                 <svg viewBox="0 0 24 24" class="ico-svg">
@@ -215,9 +237,29 @@
         <p v-if="saveError" class="error" role="alert">{{ saveError }}</p>
 
         <div class="actions">
-          <button class="btn" type="submit" :disabled="!canSave || saving">
-            {{ saving ? $t('common.saving') : $t('ownerNew.labels.save') }}
-          </button>
+          <button
+              v-if="step > 1"
+              type="button"
+              class="btn-ghost"
+              data-testid="step-prev"
+              @click="prevStep"
+          >Anterior</button>
+
+          <button
+              v-if="step < 3"
+              type="button"
+              class="btn"
+              data-testid="step-next"
+              @click="nextStep"
+          >Siguiente</button>
+
+          <button
+              v-else
+              class="btn"
+              type="submit"
+              :disabled="!canSave || saving"
+              data-testid="step-submit"
+          >{{ saving ? $t('common.saving') : $t('ownerNew.labels.save') }}</button>
         </div>
       </form>
     </div>
@@ -225,13 +267,76 @@
 </template>
 
 <script setup>
-import { reactive, computed, ref } from 'vue';
+import { reactive, computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { createHuarique } from '@/discovery/application/create-huarique.usecase';
 
 const router = useRouter();
 const saving = ref(false);
 const saveError = ref('');
+
+// ── TBS-04: registro en 3 pasos ──────────────────────────────────
+const DRAFT_KEY = 'ps-huarique-draft'
+const step = ref(1)
+const stepError = ref('')
+
+// ── TBS-05: borrador en localStorage ─────────────────────────────
+const hasDraftBanner = ref(false)
+
+function stepTitle(n) {
+  return ['Datos básicos', 'Horarios y servicios', 'Menú'][n - 1] || ''
+}
+
+function validateStep() {
+  if (step.value === 1) {
+    if (!model.name?.trim()) { stepError.value = 'El nombre del huarique es obligatorio.'; return false }
+    if (!model.categoryId)   { stepError.value = 'Selecciona una categoría.'; return false }
+    if (!model.address?.trim()) { stepError.value = 'La dirección es obligatoria.'; return false }
+  }
+  stepError.value = ''
+  return true
+}
+
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: step.value, model: { ...model, services: { ...model.services }, menu: model.menu.map(i => ({ ...i })) } }))
+  } catch (_) { /* ignora si storage no disponible */ }
+}
+
+function nextStep() {
+  if (!validateStep()) return
+  saveDraft()
+  step.value++
+}
+
+function prevStep() {
+  stepError.value = ''
+  step.value--
+}
+
+function resumeDraft() {
+  hasDraftBanner.value = false
+}
+
+function discardDraft() {
+  try { localStorage.removeItem(DRAFT_KEY) } catch (_) {}
+  hasDraftBanner.value = false
+  step.value = 1
+}
+
+onMounted(() => {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    if (raw) {
+      const draft = JSON.parse(raw)
+      if (draft && draft.model) {
+        Object.assign(model, draft.model)
+        step.value = draft.step || 1
+        hasDraftBanner.value = true
+      }
+    }
+  } catch (_) {}
+})
 
 const model = reactive({
   name:'', categoryId:'', avgPrice:0, district:'',
@@ -259,6 +364,7 @@ async function onSubmit(){
   saveError.value = '';
   try{
     const created = await createHuarique({ ...model });
+    try { localStorage.removeItem(DRAFT_KEY) } catch (_) {}
     router.push({ name:'owner-huarique-edit', params:{ id: created.id }});
   }catch(e){
     saveError.value = e?.message || 'No se pudo guardar. Inténtalo otra vez.';
@@ -267,3 +373,59 @@ async function onSubmit(){
   }
 }
 </script>
+
+<style scoped>
+/* TBS-04: indicador de pasos */
+.steps {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+  padding: .5rem 0;
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+}
+.steps__item {
+  font-size: .85rem;
+  color: #9ca3af;
+  font-weight: 500;
+}
+.steps__item--active {
+  color: var(--color-primary, #f97316);
+  font-weight: 700;
+}
+.steps__item--done {
+  color: #6b7280;
+  text-decoration: line-through;
+}
+
+/* TBS-05: banner de borrador */
+.draft-banner {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: .5rem;
+  padding: .75rem 1rem;
+  margin-bottom: 1rem;
+}
+.draft-banner p { margin: 0 0 .5rem; font-size: .9rem; }
+.draft-banner__actions { display: flex; gap: .75rem; }
+
+/* Botones navegación */
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--color-primary, #f97316);
+  color: var(--color-primary, #f97316);
+  border-radius: .375rem;
+  padding: .5rem 1.1rem;
+  cursor: pointer;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.btn-ghost:hover { background: rgba(249,115,22,.08); }
+
+/* Mensaje de error de paso */
+.form-error {
+  color: #dc2626;
+  font-size: .85rem;
+  margin: -.5rem 0 .75rem;
+}
+</style>
