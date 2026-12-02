@@ -52,12 +52,12 @@
                 <div>
                   <label for="on-category">{{ $t('ownerNew.labels.category') }}</label>
                   <select id="on-category" v-model="model.categoryId" required>
-                    <option value="" disabled>{{ $t('ownerNew.labels.select') }}</option>
-                    <option value="anticuchos">{{ $t('ownerNew.categories.anticuchos') }}</option>
-                    <option value="ceviche">{{ $t('ownerNew.categories.ceviche') }}</option>
-                    <option value="chifa">{{ $t('ownerNew.categories.chifa') }}</option>
-                    <option value="polleria">{{ $t('ownerNew.categories.polleria') }}</option>
+                    <option :value="null" disabled>{{ $t('ownerNew.labels.select') }}</option>
+                    <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
                   </select>
+                  <p v-if="categoriesError" class="form-error" role="alert">
+                    No se pudo cargar el catálogo de categorías.
+                  </p>
                 </div>
               </div>
 
@@ -230,6 +230,11 @@
                   <button type="button" class="icon" @click="removeItem(i)" :aria-label="$t('ownerNew.labels.remove')">✕</button>
                 </li>
               </ul>
+
+              <p class="hint">
+                Nota: el endpoint de creación aún no recibe el menú, así que estos platos
+                quedan guardados solo en tu borrador local.
+              </p>
             </div>
           </section>
         </div>
@@ -270,10 +275,16 @@
 import { reactive, computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { createHuarique } from '@/discovery/application/create-huarique.usecase';
+import { listCategoriesQuery } from '@/discovery/application/list-categories.query';
+import { getSession } from '@/auth/application/get-session.query';
 
 const router = useRouter();
 const saving = ref(false);
 const saveError = ref('');
+
+// Catálogo real del backend: el POST de /huariques exige categoryId numérico
+const categories = ref([]);
+const categoriesError = ref(false);
 
 // ── TBS-04: registro en 3 pasos ──────────────────────────────────
 const DRAFT_KEY = 'ps-huarique-draft'
@@ -324,7 +335,7 @@ function discardDraft() {
   step.value = 1
 }
 
-onMounted(() => {
+onMounted(async () => {
   try {
     const raw = localStorage.getItem(DRAFT_KEY)
     if (raw) {
@@ -336,10 +347,21 @@ onMounted(() => {
       }
     }
   } catch (_) {}
+
+  try {
+    const cats = await listCategoriesQuery()
+    categories.value = Array.isArray(cats) ? cats : []
+    // Si el borrador guardó un id que ya no existe en el catálogo, limpiamos
+    if (model.categoryId != null && !categories.value.some(c => c.id === model.categoryId)) {
+      model.categoryId = null
+    }
+  } catch (_) {
+    categoriesError.value = true
+  }
 })
 
 const model = reactive({
-  name:'', categoryId:'', avgPrice:0, district:'',
+  name:'', categoryId:null, avgPrice:0, district:'',
   nearMe:false, address:'', city:'', reference:'', phone:'',
   openAt:'09:00', closeAt:'22:00', closed:false,
   services:{ delivery:true, takeaway:true, dinein:true },
@@ -359,11 +381,48 @@ function addItem(){
 }
 function removeItem(i){ model.menu.splice(i,1); }
 
+/**
+ * Mapea el modelo del formulario al DTO `CreateHuariqueResource` del backend.
+ * El backend espera enteros/booleanos con nombres concretos: enviar los campos
+ * crudos del formulario (categoryId string, avgPrice, services.*) produce un 400.
+ */
+function buildPayload() {
+  const session = getSession();
+  const ownerId = Number(session?.id);
+
+  return {
+    name: model.name,
+    categoryId: Number(model.categoryId),
+    price: Number(model.avgPrice) || 0,
+    district: model.district,
+    address: model.address,
+    phone: model.phone,
+    openAt: model.openAt,
+    closeAt: model.closeAt,
+    deliveryAvailable: !!model.services.delivery,
+    takeawayAvailable: !!model.services.takeaway,
+    dineInAvailable: !!model.services.dinein,
+    ...(Number.isFinite(ownerId) && ownerId > 0 ? { ownerId } : {})
+  };
+}
+
 async function onSubmit(){
   saving.value = true;
   saveError.value = '';
+
+  if (!model.categoryId) {
+    saveError.value = 'Selecciona una categoría.';
+    saving.value = false;
+    return;
+  }
+  if (!categories.value.length) {
+    saveError.value = 'No se pudo cargar el catálogo de categorías. Reintentando…';
+    saving.value = false;
+    return;
+  }
+
   try{
-    const created = await createHuarique({ ...model });
+    const created = await createHuarique(buildPayload());
     try { localStorage.removeItem(DRAFT_KEY) } catch (_) {}
     router.push({ name:'owner-huarique-edit', params:{ id: created.id }});
   }catch(e){
@@ -427,5 +486,11 @@ async function onSubmit(){
   color: #dc2626;
   font-size: .85rem;
   margin: -.5rem 0 .75rem;
+}
+
+.hint {
+  color: #6b7280;
+  font-size: .8rem;
+  margin: .75rem 0 0;
 }
 </style>

@@ -20,7 +20,7 @@ export const DiscoveryRepository = {
 
     /**
      * Crea un huarique
-     * @param {{name:string, categoryId:string, address:string, phone?:string, imgUrl?:string, description?:string}} dto
+     * @param {{name:string, categoryId:number, price?:number, district?:string, address:string, phone?:string, ownerId?:number, deliveryAvailable?:boolean, takeawayAvailable?:boolean, dineInAvailable?:boolean}} dto
      */
     createHuarique(dto) {
         const now = new Date().toISOString();

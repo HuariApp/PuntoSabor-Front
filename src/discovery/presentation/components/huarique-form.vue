@@ -1,5 +1,6 @@
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { reactive, ref, watch, onMounted } from 'vue';
+import { listCategoriesQuery } from '@/discovery/application/list-categories.query';
 
 const props = defineProps({
   modelValue: { type: Object, default: () => ({}) },
@@ -10,14 +11,24 @@ const emit = defineEmits(['update:modelValue','submit']);
 
 const form = reactive({
   name: '',
-  categoryId: '',
+  categoryId: null,
   address: '',
   phone: '',
-  imgUrl: '',
+  imageUrl: '',
   description: ''
 });
 
 const formError = ref('');
+const categories = ref([]);
+const categoriesError = ref(false);
+
+onMounted(async () => {
+  try {
+    categories.value = (await listCategoriesQuery()) || [];
+  } catch (_) {
+    categoriesError.value = true;
+  }
+});
 
 watch(
     () => props.modelValue,
@@ -40,7 +51,7 @@ function onSubmit(e) {
   }
 
   formError.value = '';
-  emit('submit', { ...form });
+  emit('submit', { ...form, categoryId: Number(form.categoryId) });
 }
 </script>
 
@@ -56,12 +67,13 @@ function onSubmit(e) {
     <input id="hf-name" v-model.trim="form.name" required />
 
     <label for="hf-category">Categoría *</label>
-    <input
-        id="hf-category"
-        v-model.trim="form.categoryId"
-        placeholder="ej. anticuchos, ceviche"
-        required
-    />
+    <select id="hf-category" v-model="form.categoryId" required>
+      <option :value="null" disabled>Selecciona una categoría</option>
+      <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+    </select>
+    <p v-if="categoriesError" class="form-error" role="alert">
+      No se pudo cargar el catálogo de categorías.
+    </p>
 
     <label for="hf-address">Dirección *</label>
     <input id="hf-address" v-model.trim="form.address" required />
@@ -70,7 +82,7 @@ function onSubmit(e) {
     <input id="hf-phone" v-model.trim="form.phone" />
 
     <label for="hf-img">Imagen (URL)</label>
-    <input id="hf-img" v-model.trim="form.imgUrl" />
+    <input id="hf-img" v-model.trim="form.imageUrl" />
 
     <label for="hf-description">Descripción</label>
     <textarea id="hf-description" v-model.trim="form.description" rows="4"></textarea>
@@ -96,7 +108,7 @@ label{
   font-weight:600;
   margin:12px 0 6px;
 }
-input, textarea{
+input, textarea, select{
   width:100%;
   padding:10px 12px;
   border-radius:12px;
@@ -104,7 +116,7 @@ input, textarea{
   outline:none;
   transition: border-color .15s ease, box-shadow .15s ease;
 }
-input:focus-visible, textarea:focus-visible{
+input:focus-visible, textarea:focus-visible, select:focus-visible{
   border-color: var(--orange,#e3891b);
   box-shadow: 0 0 0 3px rgba(227,137,27,.25);
 }
