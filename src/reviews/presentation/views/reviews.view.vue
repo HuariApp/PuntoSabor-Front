@@ -41,7 +41,15 @@
     <div v-if="reviews.length" class="revlist__grid">
       <article v-for="r in reviews" :key="r.id" class="revitem" role="article">
         <header class="revitem__head">
-          <div class="revitem__avatar" :title="displayName(r)">
+          <!-- TBS-06: foto del autor/visita, solo si existe (no reserva espacio si no hay) -->
+          <img
+              v-if="photoUrl(r)"
+              :src="photoUrl(r)"
+              :alt="`Foto de ${displayName(r)}`"
+              class="revitem__photo"
+              data-testid="review-photo"
+          />
+          <div v-else class="revitem__avatar" :title="displayName(r)">
             {{ avatarText(r) }}
           </div>
           <div class="revitem__person">
@@ -51,6 +59,11 @@
             </span>
           </div>
         </header>
+
+        <!-- TBS-06: fecha de visita, solo si el dato existe -->
+        <p v-if="visitDateLabel(r)" class="revitem__visit" data-testid="review-visit-date">
+          Visitó el {{ visitDateLabel(r) }}
+        </p>
 
         <p class="revitem__comment">
           {{ r.comment ?? r.text ?? '' }}
@@ -148,6 +161,18 @@ export default {
       } catch {
         return '';
       }
+    },
+    // TBS-06: señales de autenticidad -------------------------------
+    photoUrl(r) {
+      const url = r?.photoUrl ?? r?.photo ?? r?.imgUrl ?? null;
+      return typeof url === 'string' && url.trim() ? url.trim() : null;
+    },
+    visitDateLabel(r) {
+      const raw = r?.visitDate ?? r?.visitedAt ?? null;
+      if (!raw) return '';
+      const d = new Date(raw);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('es-PE', { year: 'numeric', month: 'long', day: 'numeric' });
     }
   }
 };
@@ -248,6 +273,19 @@ export default {
   color: var(--ps-brown);
   border: 1px solid rgba(231,163,62,.35);
   font-weight: 700;
+  flex-shrink: 0;
+}
+.revitem__photo{
+  width: 40px; height: 40px; border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid rgba(231,163,62,.35);
+  flex-shrink: 0;
+}
+.revitem__visit{
+  margin: 0 0 .5rem;
+  font-size: .82rem;
+  color: #8b6a4c;
+  font-style: italic;
 }
 .revitem__person{ display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
 .revitem__name{ color: var(--ps-brown); font-weight: 700; }
